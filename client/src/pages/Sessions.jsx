@@ -1,22 +1,93 @@
 import { ArrowLeftIcon } from 'lucide-react'
-import React, { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { dummySessions } from '../assets/asset'
 import EmptySession from '../components/sessions/EmptySession'
 import SessionCard from '../components/sessions/SessionCard'
 import SessionDetailModal from '../components/sessions/SessionDetailModal'
+import { useAuth } from '@clerk/react'
+import toast from 'react-hot-toast'
+import api from '../config/api.js'
+import Loader from '../components/Loader'
 
 const Sessions = () => {
 
-  const [sessions] = useState(dummySessions)
+  const [sessions, setSessions] = useState([])
   const [selectedSession, setSelectedSession] = useState(null)
   const navigate = useNavigate()
+  const [loading, setLoading] = useState(true);
+  const { isLoaded, isSignedIn, getToken } = useAuth()
+  const closeSessionDetails = useCallback(() => setSelectedSession(null), [])
 
-  const openSessionDetails = (sessionId) =>{
-    const session = sessions.find((s) =>s.id === sessionId || s.meetingId === sessionId)
-    if(session){
-      setSelectedSession(session);
+
+  useEffect(() => {
+    let active = true;
+    let fetching = false;
+
+    const fetchSessions = async (showError = false) => {
+      if (fetching || document.visibilityState === 'hidden') return;
+      if (!isLoaded || !isSignedIn) {
+        if (isLoaded && active) setLoading(false);
+        return;
+      }
+
+      fetching = true;
+      try {
+        const token = await getToken();
+        if (!token) return;
+
+        const res = await api.post("/api/meetings/sessions", {}, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (active) setSessions(res.data.meetings || []);
+      } catch (error) {
+        console.error("Failed to load meeting sessions:", error);
+        if (showError) toast.error("Failed to load meeting sessions");
+      } finally {
+        if (active) setLoading(false);
+        fetching = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') fetchSessions();
+    };
+
+    fetchSessions(true);
+    const refreshInterval = window.setInterval(() => fetchSessions(), 2000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      active = false;
+      window.clearInterval(refreshInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isLoaded, isSignedIn, getToken]);
+
+  const openSessionDetails = async (sessionId) =>{
+    try {
+      const token = await getToken();
+
+      const res = await api.post(
+        `/api/meetings/sessions/${sessionId}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      setSelectedSession(res.data.meeting);
+    } catch (error) {
+      console.error("Could not fetch session details:", error);
+      toast.error("Could not fetch session details");
     }
+  }
+
+  if(loading){
+    return <Loader text='Loading meeting history...'/>
   }
 
 
@@ -47,7 +118,11 @@ const Sessions = () => {
         </div>
       )
     }
-      <SessionDetailModal session={selectedSession} onClose={() => setSelectedSession(null)}/>
+      <SessionDetailModal
+        key={selectedSession?.meetingId || 'closed'}
+        session={selectedSession}
+        onClose={closeSessionDetails}
+      />
     </main>
   )
 }

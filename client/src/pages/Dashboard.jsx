@@ -5,10 +5,11 @@ import {
   PlusIcon,
   ShieldCheckIcon,
 } from "lucide-react";
-import { dummyStats } from "../assets/asset";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { useUser } from "@clerk/react";
+import { useAuth, useUser } from "@clerk/react";
+import api from "../config/api.js";
+
 const Dashboard = () => {
   const { user } = useUser();
   const userName =
@@ -17,10 +18,11 @@ const Dashboard = () => {
     user?.primaryEmailAddress?.emailAddress?.split("@")[0] ||
     "User";
   const userEmail = user?.primaryEmailAddress?.emailAddress || "";
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const stats = dummyStats;
+  const [stats, setStats] = useState(null);
   const [joinId, setJoinId] = useState("");
 
   useEffect(() => {
@@ -28,31 +30,81 @@ const Dashboard = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const handleCreatingMeeting = () => {
-    setIsCreating(true);
-    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-    const seg = () =>
-      Array.from(
-        { length: 3 },
-        () => chars[Math.floor(Math.random() * chars.length)]
-      ).join("");
-    const newMeetingId = `${seg()}-${seg()}-${seg()}`;
+  useEffect(() => {
+    const fetchStats = async () => {
+      if (!isLoaded || !isSignedIn) return;
+      try {
+        const token = await getToken();
+        const { data } = await api.post(
+          "/api/meetings/stats",
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setStats(data);
+      } catch (error) {
+        toast.error(error.response?.data?.error || error.message);
+      }
+    };
+    fetchStats();
+  }, [isLoaded, isSignedIn, getToken]);
 
-    setTimeout(() => {
-      setIsCreating(false);
+  const handleCreatingMeeting = async () => {
+    if (!isLoaded || !isSignedIn) return;
+    setIsCreating(true);
+
+    try {
+      const token = await getToken();
+
+      const res = await api.post(
+        "/api/meetings",
+        {
+          title: `${userName}'s Meeting`,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const meetingId = res.data.meeting.meetingId;
       toast.success("Meeting created!");
-      navigate(`/meeting/${newMeetingId}`);
-    }, 400);
+      navigate(`/meeting/${meetingId}`);
+    } catch (error) {
+      toast.error(error.response?.data?.error || error.message);
+    } finally {
+      setIsCreating(false);
+    }
   };
 
-  const handleJoinMeeting = (e) => {
+  const handleJoinMeeting = async (e) => {
     e.preventDefault();
     const cleanId = joinId.trim();
     if (!cleanId) {
       toast.error("Please enter a valid Meeting ID");
       return;
     }
-    navigate(`/meeting/${encodeURIComponent(cleanId)}`);
+    if (!/^[a-z]{3}(?:-[a-z]{3}){2}$/.test(cleanId)) {
+      toast.error("Please enter a valid Meeting ID");
+      return;
+    }
+    try {
+      const token = await getToken();
+
+      await api.post(`/api/meetings/${cleanId}`, {}, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      navigate(`/meeting/${cleanId}`);
+    } catch (error) {
+      if (error.response?.status === 404) {
+        toast.error("Please enter a valid Meeting ID");
+      } else {
+        toast.error(error.response?.data?.error || error.message);
+      }
+    }
   };
 
   return (
@@ -174,14 +226,16 @@ const Dashboard = () => {
                 </span>
               </div>
               {stats && (
-                <div className="w-full bg-white/50 rounded-2xl px-5 py-6 py-4 
-                border border-slate-100">
+                <div
+                  className="w-full bg-white/50 rounded-2xl px-5 py-6 py-4 
+                border border-slate-100"
+                >
                   <div className="flex items-center justify-between text-sm ">
                     <span>Monthly Meetings</span>
                     <span className="text-xs text-slate-600 font-mono">
-                      {stats.monthlyLimit 
-                      ? `${stats.monthlyCount} / ${stats.monthlyLimit} Used`
-                      : `${stats.monthlyCount} Created (Unlimited)`}
+                      {stats.monthlyLimit != null
+                        ? `${stats.monthlyCount ?? 0} / ${stats.monthlyLimit} Used`
+                        : `${stats.monthlyCount ?? 0} Created (Unlimited)`}
                     </span>
                   </div>
                 </div>

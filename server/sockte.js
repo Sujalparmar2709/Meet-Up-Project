@@ -3,83 +3,82 @@ import { sql } from "./config/db.js";
 //Socket .IO Room State: RoomId -> Map<SocketId, ParticipantObject>
 
 const rooms = new Map();
+const allowedReactions = new Set(["👍", "❤️", "😂", "👏"]);
 
 export function setupSocketIO(io){
     io.on("connection", (socket)=>{
         let currentRoomId = null;
         let currentUser = null;
 
-        socket.on("join-room", async ({roomId, user, audioEnabled = true, VideoEnabled =true }) =>{
-                try {
-                    const meetings = await sql`SELECT * FROM meeting WHERE meeting_id = $
-                    {roomId}`;
-                    if(meeting.length === 0){
-                        socket.emit("meeting-ended", {message: "Meeting not found."})
-                        return;
-                    }
-                    const meeting = meeting[0]; 
-                    if(meeting.status === 0){
-                        socket.emit("meeting-ended", {message: "This Meeting already ended. "})
-                        return;
-                    }
-                    currentRoomId = roomId;
-                    const isHost = meeting.host_id && user?.id && meeting.host_id.toString() === user.id.toString();
+        socket.on("join-room", async ({ roomId, user, audioEnabled = true, videoEnabled = true }) => {
+            try {
+                const meetings = await sql`
+                    SELECT * FROM meetings WHERE meeting_id = ${roomId}
+                `;
+                if (meetings.length === 0) {
+                    socket.emit("meeting-ended", { message: "Meeting not found." });
+                    return;
+                }
 
-                    currentUser = {
-                        socketId: socket.id,
-                        userId: user?.id,
-                        userName: user?.name || "Anonymous", 
-                        isHost,
-                        audioEnabled,
-                        VideoEnabled,
-                    }
-                    if(!rooms.has(roomId)){
-                        rooms.set(roomId, new Map())
-                    }
-                    const roomParticipants = rooms.get(roomId);
+                const meeting = meetings[0];
+                if (meeting.status === "ended") {
+                    socket.emit("meeting-ended", { message: "This meeting has ended." });
+                    return;
+                }
 
-                    const hosts = await sql`SELECT plan FROM users WHERE id = ${meeting.host_id}`;
+                const hosts = await sql`SELECT plan FROM users WHERE id = ${meeting.host_id}`;
+                const hostPlan = (hosts[0]?.plan || "free").toLowerCase();
+                const maxParticipants = hostPlan === "premium" ? 100 : 10;
+                const roomParticipants = rooms.get(roomId) || new Map();
 
-                    const hostPlan = hosts[0]?.plan || "free";
-                    const maxParticipants = hostPlan === "Premium" ? 100 : 10;
-                    
-                    if(roomParticipants.size >= maxParticipants){
-                        socket.emit("meeting-ended", {
-                            message:`Meeting capacity limit reached (max ${maxParticipants}
-                            participants for ${hostPlan.toUpperCase()} plan). Host must upgrade to
-                            premium for up to 100 participants!`,
-                        })
-                        return 
-                    }
-                    socket.join(roomId)
+                if (roomParticipants.size >= maxParticipants) {
+                    socket.emit("meeting-ended", {
+                        message: `Meeting capacity limit reached (max ${maxParticipants} participants for ${hostPlan} plan).`,
+                    });
+                    return;
+                }
 
-                    const existingUser = Array.from(roomParticipants.values());
-
-                    roomParticipants.set(socket.id, currentUser);
-
-                    // Save participant into DB if not already present
-                    const userId = user?.id || null;
-
-                    const existingParticipants = await sql`
+                currentUser = {
+                    socketId: socket.id,
+                    userId: user?.id,
+                    userName: user?.name || "Anonymous",
+                    imageUrl: user?.image || "",
+                    isHost: meeting.host_id?.toString() === user?.id?.toString(),
+                    audioEnabled,
+                    videoEnabled,
+                    handRaised: false,
+                    screenSharing: false,
+                };
+                const existingUsers = Array.from(roomParticipants.values());
+                const userId = user?.id || null;
+                const existingParticipants = userId
+                    ? await sql`
+                        SELECT id FROM meeting_participants
+                        WHERE meeting_id = ${meeting.id} AND user_id = ${userId}
+                    `
+                    : await sql`
                         SELECT id FROM meeting_participants
                         WHERE meeting_id = ${meeting.id}
-                        AND ((${userId}::text IS NOT NULL AND user_id = ${userId}) OR name = ${currentUser.userName})`;
+                        AND user_id IS NULL AND name = ${currentUser.userName}
+                    `;
 
-                    if (existingParticipants.length === 0) {
-                        await sql`
-                            INSERT INTO meeting_participants (meeting_id, user_id, name, joined_at)
-                            VALUES (${meeting.id}, ${userId}, ${currentUser.userName}, NOW())
-                        `;
-                    }
-                    // Send list of existing users to the newcomer
-                    socket.emit("all-users", existingUsers);
-
-                    // Notify everyone else in the room
-                    socket.to(roomId).emit("user-joined", currentUser);
-                } catch (err) {
-                    console.error("Error joining room in socket:", err);
-                    socket.emit("meeting-ended", { message: "Failed to join room." });
+                if (existingParticipants.length === 0) {
+                    await sql`
+                        INSERT INTO meeting_participants (meeting_id, user_id, name, joined_at)
+                        VALUES (${meeting.id}, ${userId}, ${currentUser.userName}, NOW())
+                    `;
                 }
+
+                currentRoomId = roomId;
+                socket.join(roomId);
+                rooms.set(roomId, roomParticipants);
+                roomParticipants.set(socket.id, currentUser);
+                socket.emit("all-users", existingUsers);
+                socket.to(roomId).emit("user-joined", currentUser);
+            } catch (error) {
+                console.error("Error joining room in socket:", error);
+                socket.emit("meeting-ended", { message: "Failed to join room." });
+            }
                 socket.on('offer', ({ targetSocketId, callerSocketId, sdp}) =>{
                     io.to(targetSocketId).emit("offer", {
                         callerSocketId,
@@ -116,13 +115,44 @@ export function setupSocketIO(io){
 
                 // Video toggle event
                 socket.on('toggle-video', ({ roomId, videoEnabled }) => {
-                    if (rooms.has(roomId) && rooms.get(roomId).has(socket.id)) {
-                        rooms.get(roomId).get(socket.id).videoEnabled = videoEnabled;
-                    }
+                    const participant = rooms.get(roomId)?.get(socket.id);
+                    if (participant) participant.videoEnabled = videoEnabled;
 
-                    socket.to(roomId).emit('user-toggled-audio', {
+                    socket.to(roomId).emit('user-toggled-video', {
                         socketId: socket.id,
-                        videoEnabled,
+                        videoEnabled: participant?.screenSharing || videoEnabled,
+                    });
+                });
+
+                socket.on("toggle-hand-raise", ({ roomId, handRaised }) => {
+                    const participant = rooms.get(roomId)?.get(socket.id);
+                    if (!participant) return;
+
+                    participant.handRaised = Boolean(handRaised);
+                    socket.to(roomId).emit("user-hand-raised", {
+                        socketId: socket.id,
+                        handRaised: participant.handRaised,
+                    });
+                });
+
+                socket.on("toggle-screen-share", ({ roomId, screenSharing }) => {
+                    const participant = rooms.get(roomId)?.get(socket.id);
+                    if (!participant) return;
+
+                    participant.screenSharing = Boolean(screenSharing);
+                    socket.to(roomId).emit("user-screen-share", {
+                        socketId: socket.id,
+                        screenSharing: participant.screenSharing,
+                        videoEnabled: participant.screenSharing || participant.videoEnabled,
+                    });
+                });
+
+                socket.on("send-reaction", ({ roomId, reaction }) => {
+                    if (!rooms.get(roomId)?.has(socket.id) || !allowedReactions.has(reaction)) return;
+
+                    socket.to(roomId).emit("participant-reaction", {
+                        socketId: socket.id,
+                        reaction,
                     });
                 });
 
@@ -148,30 +178,53 @@ export function setupSocketIO(io){
                     ${message.text},
                     NOW()
                     )`;
-                    io.in(roomId).emit("recieve-message", {
+                    io.in(roomId).emit("receive-message", {
                         ...message,
                         senderSocketId: socket.id,
                     })
                 }
             } catch (error) {
-                console.log("Error saving chat message to DB :", err);
+                console.error("Error saving chat message to DB:", error);
             }
         });
 
-            socket.on('end-meeting', async ({ roomId }) => {
+            socket.on('end-meeting', async ({ roomId }, acknowledge) => {
                 try {
-                    await sql`
+                    if (!currentUser?.isHost) {
+                        acknowledge?.({ success: false, error: "Only the host can end this meeting" });
+                        return;
+                    }
+
+                    const meetings = await sql`
                         UPDATE meetings
                         SET status = 'ended', ended_at = NOW()
-                        WHERE meeting_id = ${roomId}`;
+                        WHERE meeting_id = ${roomId} AND status != 'ended'
+                        RETURNING id
+                    `;
 
-                    io.on(roomId).emit("meeting-ended", {
-                        message: "The meeting has been ended by the host."
-                    });
+                    if (meetings.length === 0) {
+                        acknowledge?.({ success: false, error: "Meeting not found or already ended" });
+                        return;
+                    }
 
                     rooms.delete(roomId);
-                } catch (err) {
-                    console.error("Error ending meeting:", err);
+                    socket.to(roomId).emit("meeting-ended", {
+                        message: "The meeting has been ended by the host."
+                    });
+                    acknowledge?.({ success: true });
+
+                    try {
+                        await sql`
+                            UPDATE meeting_participants
+                            SET left_at = NOW()
+                            WHERE meeting_id = ${meetings[0].id} AND left_at IS NULL
+                        `;
+                    } catch (error) {
+                        console.error("Error marking meeting participants as left:", error);
+                    }
+                } catch (error) {
+                    console.error("Error ending meeting:", error);
+                    acknowledge?.({ success: false, error: "Could not end the meeting" });
                 }
             });  
             

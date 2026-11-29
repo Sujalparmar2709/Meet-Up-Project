@@ -31,19 +31,19 @@ const SessionCard = ({ session, onOpenDetails, onRejoin }) => {
         <div className='flex items-center gap-3 text-sm text-slate-700'>
           <span className='flex items-center gap-2'>
             <UsersIcon className='size-5 text-blue-600' />
-            {session.participants?.length || 0} Participants
+            {session.participantCount ?? session.participants?.length ?? 0} Participants
           </span>
           <span className='w-px h-8 bg-slate-100' />
           <span className='flex items-center gap-2'>
             <MessageSquareIcon className='size-5 text-blue-600' />
-            {session.messages?.length || 0} Messages
+            {session.messageCount ?? session.messages?.length ?? 0} Messages
           </span>
         </div>
       </div>
       <div className='flex items-center gap-3'>
         <button
           type='button'
-          onClick={() => onOpenDetails(session.id)}
+          onClick={() => onOpenDetails(session.meetingId)}
           className={`text-sm font-medium px-4 py-3.5 rounded-full border border-slate-200 text-slate-800 hover:bg-slate-50 ${isEnded ? 'w-full' : 'flex-1'} shadow-xs`}
         >
           View details
@@ -54,7 +54,7 @@ const SessionCard = ({ session, onOpenDetails, onRejoin }) => {
             onClick={() => onRejoin(session.meetingId)}
             className='flex-1 text-sm font-medium px-4 py-2.5 rounded-full bg-primary text-white hover:bg-primary-hover'
           >
-            Rejoin
+            Re-join
           </button>
         )}
       </div>

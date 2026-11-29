@@ -3,17 +3,16 @@ import { CrownIcon, XIcon } from "lucide-react"
 
 const SessionDetailModal = ({ session, onClose }) => {
   const [activeTab, setActiveTab] = useState("participants")
+  const meetingId = session?.meetingId
 
   useEffect(() => {
-    if (!session) return
-
-    setActiveTab("participants")
+    if (!meetingId) return
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose()
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [session, onClose])
+  }, [meetingId, onClose])
 
   if (!session) return null
 
@@ -74,18 +73,18 @@ const SessionDetailModal = ({ session, onClose }) => {
             </button>
           </div>
 
-          <div className="flex items-end gap-8 mt-7 border-b border-slate-100">
+          <div className="flex items-end -mx-6 mt-7 px-6 border-y border-slate-100 bg-slate-50/60">
             <button
               type="button"
               onClick={() => setActiveTab("chat")}
-              className={`pb-3 text-sm cursor-pointer ${activeTab === "chat" ? "text-primary border-b-2 border-primary" : "text-slate-400"}`}
+              className={`min-w-[210px] px-6 py-3 text-left text-sm cursor-pointer border-b-2 transition-colors ${activeTab === "chat" ? "text-primary border-primary font-medium" : "text-slate-400 border-transparent hover:text-slate-700"}`}
             >
               Chat Transcript ({session.messages?.length || 0})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("participants")}
-              className={`pb-3 text-sm cursor-pointer ${activeTab === "participants" ? "text-primary border-b-2 border-primary" : "text-slate-400"}`}
+              className={`min-w-[210px] px-6 py-3 text-left text-sm cursor-pointer border-b-2 transition-colors ${activeTab === "participants" ? "text-primary border-primary font-medium" : "text-slate-400 border-transparent hover:text-slate-700"}`}
             >
               Participants Log ({session.participants?.length || 0})
             </button>
@@ -105,9 +104,15 @@ const SessionDetailModal = ({ session, onClose }) => {
                   .toUpperCase()
 
                 return (
-                  <div key={participant.user?.id || participant.name} className="flex items-center gap-4 rounded-2xl border border-slate-100/80 px-4 py-4">
-                    <div className="size-12 shrink-0 rounded-full bg-slate-100 ring-4 ring-blue-50 flex items-center justify-center text-primary font-medium">
-                      {initials}
+                  <div key={participant.user?.id || participant.name} className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50/80 px-5 py-4 transition-colors hover:bg-slate-50">
+                    <div className="size-12 shrink-0 rounded-full border border-cyan-200 bg-cyan-50/40 flex items-center justify-center text-primary font-medium">
+                      {participant.user?.image ? (
+                        <img
+                          src={participant.user.image}
+                          alt={`${participant.name} profile`}
+                          className="size-full rounded-full object-cover"
+                        />
+                      ) : initials}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -126,7 +131,7 @@ const SessionDetailModal = ({ session, onClose }) => {
           ) : (
             <div className="grid gap-3 pt-5">
               {session.messages?.map((message) => (
-                <div key={message.id} className="rounded-2xl border border-slate-100 px-4 py-3">
+                <div key={message.id} className="rounded-2xl border border-slate-100 bg-slate-50/80 px-5 py-4 transition-colors hover:bg-slate-50">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-medium text-slate-700">{message.senderName}</p>
                     {message.timestamp && (

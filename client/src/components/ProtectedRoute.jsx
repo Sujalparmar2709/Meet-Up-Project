@@ -15,15 +15,15 @@ const ProtectedRoute = () => {
       {!isLoaded && <Loader text="Authenticating..." />}
       {isLoaded && isSignedIn && (
         <div
-          className={`h-screen overflow-y-scroll text-slate-900 flex flex-col font-sans ${
+          className={`h-screen text-slate-900 flex flex-col font-sans ${
             isMeetingRoute
-              ? 'bg-white'
-              : "bg-slate-50 bg-[url('/layout_bg.png')] bg-cover bg-center bg-no-repeat"
+              ? 'overflow-hidden bg-white'
+              : "overflow-y-scroll bg-slate-50 bg-[url('/layout_bg.png')] bg-cover bg-center bg-no-repeat"
           }`}
         >
             {!isMeetingRoute && <Navbar/>}
             <Outlet />
-            <Footer/>
+            {!isMeetingRoute && <Footer/>}
         </div>
       )}
       {isLoaded && !isSignedIn && (

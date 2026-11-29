@@ -177,9 +177,8 @@ export const getUserSessions = async (req, res) => {
     try {
         const userId = req.user.id;
 
-        // Fetch meetings where user is host or participant
         const meetings = await sql`
-            SELECT DISTINCT
+            SELECT
                 m.id,
                 m.meeting_id,
                 m.title,
@@ -188,76 +187,46 @@ export const getUserSessions = async (req, res) => {
                 m.ended_at,
                 m.host_id,
                 u.name AS host_name,
-                u.email AS host_email
+                u.email AS host_email,
+                COALESCE(participant_counts.total, 0) AS participant_count,
+                COALESCE(message_counts.total, 0) AS message_count
             FROM meetings m
             JOIN users u ON m.host_id = u.id
-            LEFT JOIN meeting_participants mp
-                ON m.id = mp.meeting_id
+            LEFT JOIN (
+                SELECT meeting_id, COUNT(*) AS total
+                FROM meeting_participants
+                GROUP BY meeting_id
+            ) participant_counts ON m.id = participant_counts.meeting_id
+            LEFT JOIN (
+                SELECT meeting_id, COUNT(*) AS total
+                FROM meeting_messages
+                GROUP BY meeting_id
+            ) message_counts ON m.id = message_counts.meeting_id
             WHERE m.host_id = ${userId}
-                OR mp.user_id = ${userId}
+                OR EXISTS (
+                    SELECT 1
+                    FROM meeting_participants mp
+                    WHERE mp.meeting_id = m.id AND mp.user_id = ${userId}
+                )
             ORDER BY m.created_at DESC
         `;
 
-        const formattedMeetings = await Promise.all(
-            meetings.map(async (m) => {
-
-                // Fetch participants
-                const participants = await sql`
-                    SELECT mp.*, u.email
-                    FROM meeting_participants mp
-                    LEFT JOIN users u ON mp.user_id = u.id
-                    WHERE mp.meeting_id = ${m.id}
-                `;
-
-                // Fetch messages
-                const messages = await sql`
-                    SELECT
-                        id,
-                        sender_id,
-                        sender_name,
-                        text,
-                        timestamp
-                    FROM meeting_messages
-                    WHERE meeting_id = ${m.id}
-                    ORDER BY timestamp ASC
-                `;
-
-                return {
+        const formattedMeetings = meetings.map((m) => ({
                     id: m.id,
                     meetingId: m.meeting_id,
                     title: m.title,
                     status: m.status,
                     createdAt: m.created_at,
                     endedAt: m.ended_at,
+                    participantCount: Number(m.participant_count),
+                    messageCount: Number(m.message_count),
 
                     host: {
                         id: m.host_id,
                         name: m.host_name,
                         email: m.host_email
-                    },
-
-                    participants: participants.map((p) => ({
-                        user: p.user_id
-                            ? {
-                                id: p.user_id,
-                                email: p.email
-                            }
-                            : null,
-                        name: p.name,
-                        joinedAt: p.joined_at,
-                        leftAt: p.left_at
-                    })),
-
-                    messages: messages.map((msg) => ({
-                        id: msg.id,
-                        sender: msg.sender_id,
-                        senderName: msg.sender_name,
-                        text: msg.text,
-                        timestamp: msg.timestamp
-                    }))
-                };
-            })
-        );
+                    }
+                }));
 
         return res.json({
             meetings: formattedMeetings
@@ -296,7 +265,7 @@ export const getSessionDetails = async (req, res) => {
 
         // Fetch participants
         const participants = await sql`
-            SELECT mp.*, u.email
+            SELECT mp.*, u.email, u.image
             FROM meeting_participants mp
             LEFT JOIN users u ON mp.user_id = u.id
             WHERE mp.meeting_id = ${m.id}
@@ -333,7 +302,8 @@ export const getSessionDetails = async (req, res) => {
                 user: p.user_id
                     ? {
                         id: p.user_id,
-                        email: p.email
+                        email: p.email,
+                        image: p.image
                     }
                     : null,
                 name: p.name,
