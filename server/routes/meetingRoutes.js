@@ -1,10 +1,10 @@
 import express from "express";
 import { protect } from "../middleware/auth.js"
-import { creatingMeeting, getMeeting, getMeetingStats, getSessionDetails, getUserSessions } from "../controllers/meetingController.js";
+import { createMeeting, getMeeting, getMeetingStats, getSessionDetails, getUserSessions } from "../controllers/meetingController.js";
 
 const meetingRouter = express.Router();
 
-meetingRouter.post("/", protect, creatingMeeting);
+meetingRouter.post("/", protect, createMeeting);
 meetingRouter.post("/stats", protect, getMeetingStats);
 meetingRouter.post("/sessions", protect, getUserSessions);
 meetingRouter.post("/sessions/:id", protect, getSessionDetails);

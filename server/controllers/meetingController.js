@@ -114,6 +114,7 @@ export const createMeeting = async (req, res) => {
         });
 
     } catch (error) {
+        console.log("Fetch Meeting Failed:", error );
         res.status(500).json({ error: error.message });
     }
 };
@@ -165,6 +166,7 @@ export const getMeeting = async (req, res) => {
         });
 
     } catch (error) {
+        console.log("Fetch Meeting Failed:", error );
         res.status(500).json({ error: error.message });
     }
 };
@@ -262,6 +264,7 @@ export const getUserSessions = async (req, res) => {
         });
 
     } catch (error) {
+        console.log("Get User Sessions Failed:", error );
         res.status(500).json({ error: error.message });
     }
 };
@@ -352,6 +355,7 @@ export const getSessionDetails = async (req, res) => {
         });
 
     } catch (error) {
+        console.log("Get Sessions Details Failed:", error );
         res.status(500).json({ error: error.message });
     }
 };
@@ -397,6 +401,7 @@ export const getMeetingStats = async (req, res) => {
         });
 
     } catch (error) {
+        console.log("Get Meeting Stats Failed:", error );
         res.status(500).json({ error: error.message });
     }
 };
