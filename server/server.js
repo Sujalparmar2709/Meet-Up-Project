@@ -18,6 +18,7 @@ app.use(clerkMiddleware())
 
 
 app.get("/", (req, res) => res.send("API is Live..!"))
+app.use("/api/meetings", meetingRouter)
 
 const PORT = process.env.PORT || 3000;
 
