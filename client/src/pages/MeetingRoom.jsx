@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import { useAuth, useUser } from '@clerk/react';
 import api from '../config/api.js';
 import MeetingLobby from '../components/meeting/MeetingLobby';
+import { PhoneOffIcon } from 'lucide-react';
 
 const Meetingroom = () => {
   const {meetingId} = useParams()
@@ -26,6 +27,7 @@ const Meetingroom = () => {
   const [meetingTitle, setMeetingTitle] = useState("");
   const [previewStream, setPreviewStream] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(true);
+  const [previewWarning, setPreviewWarning] = useState("");
   const previewStreamRef = useRef(null);
   const [prejoinAudioEnabled, setPrejoinAudioEnabled] = useState(true);
   const [prejoinVideoEnabled, setPrejoinVideoEnabled] = useState(true);
@@ -33,6 +35,11 @@ const Meetingroom = () => {
   const [hasJoined, setHasJoined] = useState(false);
   const [layout, setLayout] = useState("grid");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [isEndingMeeting, setIsEndingMeeting] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   const userdata =  useMemo(()=>{
     if(!user) return null;
@@ -63,6 +70,7 @@ const Meetingroom = () => {
         }
         previewStreamRef.current = stream;
         setPreviewStream(stream);
+        setPreviewWarning("");
         setPrejoinAudioEnabled(stream.getAudioTracks().length > 0);
         setPrejoinVideoEnabled(stream.getVideoTracks().length > 0);
       } catch (error) {
@@ -75,11 +83,13 @@ const Meetingroom = () => {
           }
           previewStreamRef.current = stream;
           setPreviewStream(stream);
+          setPreviewWarning("Camera access is unavailable. You can join with your microphone, or enable the camera after checking browser permissions.");
           setPrejoinAudioEnabled(stream.getAudioTracks().length > 0);
           setPrejoinVideoEnabled(false);
           toast("Camera unavailable; you can still join with audio.", { icon: "🎙️" });
         } catch (audioError) {
           console.error("Could not start microphone preview:", audioError);
+          setPreviewWarning("Camera and microphone are unavailable. Check browser permissions and make sure no other app is using them.");
           setPrejoinAudioEnabled(false);
           setPrejoinVideoEnabled(false);
         }
@@ -145,7 +155,8 @@ const Meetingroom = () => {
     !loadingMeeting && hasJoined,
     previewStream,
     prejoinAudioEnabled,
-    prejoinVideoEnabled)
+    prejoinVideoEnabled,
+    getToken)
 
   const {messages, setMessage, unreadCount, isChatOpen, toggleChat} = useChat(meetingId, userdata)
   const isHost = Boolean(
@@ -158,32 +169,54 @@ const Meetingroom = () => {
     return () => document.removeEventListener("fullscreenchange", updateFullscreen);
   }, []);
 
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      toast.success("Internet connection restored");
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      toast.error("You are offline. Reconnecting to the meeting…", { duration: 6000 });
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
   const handleLeave = () =>{
     toast("You left the meeting");
     navigate("/dashboard")
   }
 
-  const handleToggleChat = () => {
+  const handleToggleChat = useCallback(() => {
     if (isParticipantsOpen) setIsParticipantsOpen(false);
     toggleChat();
-  };
+  }, [isParticipantsOpen, toggleChat]);
 
-  const handleToggleParticipants = () => {
+  const handleToggleParticipants = useCallback(() => {
     if (isChatOpen) toggleChat();
     setIsParticipantsOpen((previous) => !previous);
-  };
+  }, [isChatOpen, toggleChat]);
 
   const handleEndMeeting = async () =>{
+    if (isEndingMeeting) return;
+    setIsEndingMeeting(true);
     try {
       await endMeeting();
       toast.success("Meeting ended for all participants");
       navigate("/dashboard");
     } catch (error) {
       toast.error(error.message || "Could not end the meeting");
+    } finally {
+      setIsEndingMeeting(false);
+      setShowEndConfirm(false);
     }
   }
 
-  const handleToggleScreenShare = async () => {
+  const handleToggleScreenShare = useCallback(async () => {
     try {
       await toggleScreenShare();
     } catch (error) {
@@ -191,7 +224,7 @@ const Meetingroom = () => {
         toast.error(error.message || "Could not share your screen");
       }
     }
-  };
+  }, [toggleScreenShare]);
 
   const handleToggleFullscreen = async () => {
     try {
@@ -205,6 +238,32 @@ const Meetingroom = () => {
       toast.error("Fullscreen is unavailable in this browser");
     }
   };
+
+  useEffect(() => {
+    if (!hasJoined) return undefined;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasJoined]);
+
+  useEffect(() => {
+    if (!hasJoined) return undefined;
+    const handleShortcut = (event) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      const key = event.key.toLowerCase();
+      if (key === "m") toggleAudio();
+      else if (key === "v") toggleVideo();
+      else if (key === "c") handleToggleChat();
+      else if (key === "p") handleToggleParticipants();
+      else if (key === "s") handleToggleScreenShare();
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [hasJoined, toggleAudio, toggleVideo, handleToggleChat, handleToggleParticipants, handleToggleScreenShare]);
+
+  const formattedDuration = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, "0")}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
 
   const togglePreviewDevice = async (device) => {
     const isAudio = device === "audio";
@@ -273,25 +332,32 @@ const Meetingroom = () => {
         onToggleAudio={() => togglePreviewDevice("audio")}
         onToggleVideo={() => togglePreviewDevice("video")}
         devicesLoading={previewDeviceLoading}
+        warning={previewWarning}
         onJoin={() => setHasJoined(true)}
       />
     );
   }
 
   return (
-    <div ref={roomRef} className='h-screen w-full bg-slate-100 text-slate-900 flex flex-col
-    overflow-hidden relative font-sans'>
+    <div ref={roomRef} className='relative flex h-screen w-full flex-col overflow-hidden bg-[#090e1a] font-sans text-white'>
 
-      <header className='w-full bg-white/90 backdrop-blur-md px-6 py-3 border-b 
-      border-slate-200 flex items-center justify-between z-30 shadow-xs'>
-        <div className='flex items-center gap-3'>
-          <h2 className='text-base font-semibold text-slate-900 tracking-tight'>
+      <header className='z-30 flex w-full items-center justify-between border-b border-white/[0.08] bg-[#10172a]/95 px-4 py-3 shadow-lg shadow-black/10 backdrop-blur-xl sm:px-6'>
+        <div className='flex min-w-0 items-center gap-3'>
+          <div className='grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary'><img src='/logo.svg' alt='' className='size-5' /></div>
+          <div className='min-w-0'>
+          <h2 className='truncate text-sm font-semibold tracking-tight text-white sm:text-base'>
             {meetingTitle || dummyMeetingDetails.title} ({ meetingId || dummyMeetingDetails.meetingId })
           </h2>
-          <span className='size-1.5 rounded-full bg-emerald-500 animate-pulse'/>
+          <p className='mt-0.5 hidden text-[11px] text-slate-400 sm:block'>MeetUp video room</p>
+          </div>
+        </div>
+        <div className='flex shrink-0 items-center gap-3 sm:gap-5'>
+          <span className='hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-xs text-slate-300 sm:inline-flex'><span className='size-1.5 rounded-full bg-emerald-400 animate-soft-pulse' />{formattedDuration}</span>
+          <span className='hidden text-[10px] font-medium text-slate-500 xl:inline'>M mic / V camera / C chat</span>
         </div>
       </header>
-      <div className='relative flex flex-1 overflow-hidden'>
+      {!isOnline && <div role="alert" className="z-40 flex items-center justify-center gap-2 bg-amber-400 px-4 py-2 text-center text-xs font-semibold text-slate-950 sm:text-sm"><span aria-hidden="true">⚠</span> Internet connection lost. Your meeting will reconnect automatically when you’re back online.</div>}
+      <div className='relative flex min-h-0 flex-1 overflow-hidden'>
         <VideoGrid
         localStream={localStream}
         screenStream={screenStream}
@@ -345,9 +411,31 @@ const Meetingroom = () => {
         unreadCount={unreadCount}
         participantCount={1 + remoteUsers.length}
         isHost={isHost}
-        onLeave={handleLeave}
-        onEndMeeting={handleEndMeeting}
+        onLeave={() => setShowLeaveConfirm(true)}
+        onEndMeeting={() => setShowEndConfirm(true)}
         />
+        {showLeaveConfirm && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowLeaveConfirm(false); }}>
+          <section className="animate-fade-up w-full max-w-md rounded-3xl border border-white/10 bg-[#111a2d] p-6 text-white shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="leave-meeting-title">
+            <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-amber-400/15 text-amber-300"><PhoneOffIcon className="size-5" /></div>
+            <h2 id="leave-meeting-title" className="text-xl font-semibold">Leave this meeting?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">You’ll be disconnected from the room. You can rejoin with the meeting code.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setShowLeaveConfirm(false)} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/5">Stay</button>
+              <button type="button" onClick={handleLeave} className="rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-400">Leave meeting</button>
+            </div>
+          </section>
+        </div>}
+        {showEndConfirm && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isEndingMeeting) setShowEndConfirm(false); }}>
+          <section className="animate-fade-up w-full max-w-md rounded-3xl border border-white/10 bg-[#111a2d] p-6 text-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="end-meeting-title">
+            <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-300"><PhoneOffIcon className="size-5" /></div>
+            <h2 id="end-meeting-title" className="text-xl font-semibold">End this meeting for everyone?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">All participants will be disconnected, and this room will be marked as ended.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" disabled={isEndingMeeting} onClick={() => setShowEndConfirm(false)} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/5 disabled:opacity-50">Cancel</button>
+              <button type="button" disabled={isEndingMeeting} onClick={handleEndMeeting} className="rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:opacity-50">{isEndingMeeting ? "Ending…" : "End meeting"}</button>
+            </div>
+          </section>
+        </div>}
     </div>
   )
 }

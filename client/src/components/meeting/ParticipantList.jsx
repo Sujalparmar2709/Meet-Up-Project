@@ -39,15 +39,15 @@ const ParticipantList = ({
   ];
 
   return (
-    <aside className="absolute inset-y-0 right-0 z-30 flex h-full w-full flex-col border border-slate-200 bg-white shadow-2xl sm:relative sm:inset-auto sm:w-80 animate-in slide-in-from-right duration-200">
-      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 className="font-medium text-slate-900 text-base flex items-center gap-2">
+    <aside className="animate-panel-in absolute inset-y-0 right-0 z-30 flex h-full w-full flex-col border-l border-white/10 bg-[#111a2d]/95 text-white shadow-2xl backdrop-blur-xl sm:relative sm:inset-auto sm:w-80">
+      <div className="flex items-center justify-between border-b border-white/10 p-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
           {" "}
           Participants ({allParticipants.length})
         </h3>
         <button
           onClick={onClose}
-          className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+          className="cursor-pointer rounded-xl p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
         >
           <XIcon className="w-5 h-5" />
         </button>
@@ -60,16 +60,16 @@ const ParticipantList = ({
           return (
             <div
               key={p.socketId}
-              className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs"
+              className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3 shadow-xs transition-colors hover:bg-white/[0.07]"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 overflow-hidden rounded-full bg-primary-light border border-primary-border text-primary font-bold flex items-center justify-center text-sm shadow-xs">
+                <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-indigo-300/20 bg-indigo-400/15 text-sm font-bold text-indigo-200 shadow-xs">
                   {p.imageUrl ? (
                     <img src={p.imageUrl} alt="" className="h-full w-full object-cover" />
                   ) : p.userName.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium text-slate-800 flex items-center gap-1.5">
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-slate-100">
                     {p.userName}
                     {isHost && (
                       <CrownIcon
@@ -81,15 +81,15 @@ const ParticipantList = ({
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-slate-500">
-                {p.screenSharing && <MonitorUpIcon className="w-4 h-4 text-blue-600" title="Sharing screen" />}
+              <div className="flex items-center gap-2 text-slate-400">
+                {p.screenSharing && <MonitorUpIcon className="size-4 text-blue-300" title="Sharing screen" />}
                 {p.audioEnabled ? (
-                  <MicIcon className="w-4 h-4 text-slate-600" />
+                  <MicIcon className="size-4 text-slate-300" />
                 ) : (
                   <MicOffIcon className="w-4 h-4 text-rose-500" />
                 )}
                 {p.videoEnabled ? (
-                  <VideoIcon className="w-4 h-4 text-slate-600" />
+                  <VideoIcon className="size-4 text-slate-300" />
                 ) : (
                   <VideoOffIcon className="w-4 h-4 text-rose-500" />
                 )}

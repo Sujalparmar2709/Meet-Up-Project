@@ -60,50 +60,50 @@ const ControlBar = ({
         }
     }
   return (
-    <footer className='z-40 grid h-20 min-h-20 w-full shrink-0 grid-cols-1 items-center border-t border-slate-200/80 bg-white/90 px-2 shadow-lg shadow-slate-200/50 backdrop-blur-md sm:grid-cols-[1fr_auto_1fr] sm:px-6'>
+    <footer className='z-40 grid min-h-[76px] w-full shrink-0 grid-cols-1 items-center border-t border-white/[0.08] bg-[#10172a]/95 px-2 shadow-[0_-12px_40px_rgba(0,0,0,.2)] backdrop-blur-xl sm:grid-cols-[1fr_auto_1fr] sm:px-5'>
         <div className='hidden sm:flex items-center gap-3 justify-self-start'>
-            <span className='text-xs font-medium text-slate-600 font-mono tracking-wider'> Id: {roomId}</span>
+            <span className='font-mono text-[11px] font-medium tracking-wider text-slate-400'> Room · {roomId}</span>
             <button onClick={copyMeetingId}
-            className='p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 hover:text-slate-900 flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-all'>
+            className='flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] p-2 text-xs font-medium text-slate-300 transition-all hover:bg-white/10 hover:text-white'>
                 {copied ? <CheckIcon className='w-3.5 h-3.5 text-emerald-600'/> : <CopyIcon className='w-3.5 h-3.5'/>}
                 <span>{copied ? "Copied" : "Copy ID"}</span>
             </button>
         </div>
 
-        <div className='flex w-full min-w-0 max-w-full items-center justify-self-center gap-2 overflow-x-auto px-1 sm:w-auto'>
+        <div className='flex w-full min-w-0 max-w-full items-center justify-self-center gap-1.5 overflow-x-auto px-1 py-2 sm:w-auto sm:gap-2'>
             <button onClick={onToggleAudio}
-            className={`shrink-0 p-3 rounded-2xl transition-all cursor-pointer border ${audioEnabled ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 shadow-xs" : "bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200 shadow-xs"}`}
-            title={audioEnabled ? "Mute Microphone": "Unmute Microphone"}>
+            className={`shrink-0 rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${audioEnabled ? "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10" : "bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-400/20"}`}
+            title={audioEnabled ? "Mute microphone (M)": "Unmute microphone (M)"} aria-label={audioEnabled ? "Mute microphone" : "Unmute microphone"}>
             {audioEnabled ? <MicIcon className='w-5 h-5'/> : <MicOffIcon className='w-5 h-5'/>}
             </button>
 
             <button onClick={onToggleVideo}
-            className={`shrink-0 p-3 rounded-2xl transition-all cursor-pointer border ${videoEnabled? "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 shadow-xs" : "bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200 shadow-xs"}`}
-            title={videoEnabled ? "Turn Off Camera": "Turn On Camera"}>
+            className={`shrink-0 rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${videoEnabled ? "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10" : "bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-400/20"}`}
+            title={videoEnabled ? "Turn camera off (V)": "Turn camera on (V)"} aria-label={videoEnabled ? "Turn camera off" : "Turn camera on"}>
             {videoEnabled ? <VideoIcon className='w-5 h-5'/> : <VideoOffIcon className='w-5 h-5'/>}
             </button>
 
             <button onClick={onToggleScreenShare}
-            className={`shrink-0 p-3 rounded-2xl transition-all cursor-pointer border ${isScreenSharing ? "bg-blue-600 text-white border-blue-600" : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300"}`}
-            title={isScreenSharing ? "Stop sharing screen" : "Share screen"}>
+            className={`shrink-0 rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${isScreenSharing ? "bg-primary text-white border-primary shadow-lg shadow-primary/20" : "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10"}`}
+            title={isScreenSharing ? "Stop sharing screen (S)" : "Share screen (S)"} aria-label={isScreenSharing ? "Stop sharing screen" : "Share screen"}>
                 {isScreenSharing ? <MonitorOffIcon className='w-5 h-5'/> : <MonitorUpIcon className='w-5 h-5'/>}
             </button>
 
             <button onClick={onToggleLayout}
-            className={`shrink-0 p-3 rounded-2xl transition-all cursor-pointer border ${layout === "spotlight" ? "bg-blue-600 text-white border-blue-600" : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300"}`}
+            className={`shrink-0 rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${layout === "spotlight" ? "bg-primary text-white border-primary" : "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10"}`}
             title={layout === "spotlight" ? "Switch to grid layout" : "Switch to spotlight layout"}>
                 <LayoutGridIcon className='w-5 h-5'/>
             </button>
 
             <button onClick={onToggleHandRaise}
-            className={`shrink-0 p-3 rounded-2xl transition-all cursor-pointer border ${handRaised ? "bg-amber-400 text-slate-950 border-amber-400" : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300"}`}
+            className={`shrink-0 rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${handRaised ? "bg-amber-300 text-slate-950 border-amber-300" : "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10"}`}
             title={handRaised ? "Lower hand" : "Raise hand"}>
                 <HandIcon className='w-5 h-5'/>
             </button>
 
             <div className='relative shrink-0'>
                 <button onClick={() => setShowReactions((open) => !open)}
-                className='p-3 rounded-2xl transition-all cursor-pointer border bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                className='cursor-pointer rounded-xl border border-white/10 bg-white/[0.06] p-3 text-slate-200 transition-all hover:-translate-y-0.5 hover:bg-white/10'
                 title="Send a reaction">
                     <SmilePlusIcon className='w-5 h-5'/>
                 </button>
@@ -128,20 +128,20 @@ const ControlBar = ({
             </div>
 
             <button onClick={onToggleFullscreen}
-            className='shrink-0 p-3 rounded-2xl transition-all cursor-pointer border bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+            className='shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/[0.06] p-3 text-slate-200 transition-all hover:-translate-y-0.5 hover:bg-white/10'
             title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
                 {isFullscreen ? <MinimizeIcon className='w-5 h-5'/> : <MaximizeIcon className='w-5 h-5'/>}
             </button>
 
             <button onClick={onToggleChat}
-            className={`relative p-3.5 rounded-2xl transition-all cursor-pointer border ${
+            className={`relative rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${
                 isChatOpen
                 ? "bg-primary text-white border-primary shadow-md shadow-primary/20" 
-                : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 shadow-xs"}`}
-                title="Toggle In-Meeting Chat">
+                : "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10"}`}
+                title="Toggle in-meeting chat (C)" aria-label="Toggle chat">
                 <MessageSquareIcon className='w-5 h-5'/>
                 {unreadCount > 0 && !isChatOpen && (
-                    <span className='absolute -top-1 -right-1 bg-primary text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-xs'>
+                    <span className='absolute -top-1 -right-1 bg-primary text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#10172a] shadow-xs'>
                         {unreadCount}
                     </span>
                 )}
@@ -149,27 +149,27 @@ const ControlBar = ({
 
 
             <button onClick={onToggleParticipants}
-            className={`relative p-3.5 rounded-2xl transition-all cursor-pointer border ${
+            className={`relative rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${
                 isParticipantsOpen
                 ? "bg-primary text-white border-primary shadow-md shadow-primary/20" 
-                : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 shadow-xs"}`}
-                title="Toggle Participants List">
+                : "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10"}`}
+                title="Toggle participants (P)" aria-label="Toggle participants">
                 <UserIcon className='w-5 h-5'/>
-                    <span className='absolute -top-1 -right-1 bg-slate-200 text-slate-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-slate-300'>
+                    <span className='absolute -top-1 -right-1 bg-slate-700 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-slate-600'>
                         {participantCount}
                     </span>
             </button>
 
             {isHost ? (
                 <button onClick={onEndMeeting}
-                className='p-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/25 transition-all cursor-pointer border border-red-500 ml-2 font-medium text-xs flex items-center gap-1.5'
+                className='ml-1 flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-400/30 bg-rose-500 px-3 py-3.5 text-xs font-semibold text-white shadow-lg shadow-rose-950/30 transition-all hover:-translate-y-0.5 hover:bg-rose-400 sm:ml-2 sm:px-4'
                 title='End Meeting for All'>
                     <PhoneOffIcon className='w-5 h-5 '/>
                     <span className='hidden md:inline'>End Meeting</span>
                 </button>
             ) : (
                 <button onClick={onLeave}
-                className='p-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/25 transition-all cursor-pointer border border-red-500 ml-2'
+                className='ml-1 cursor-pointer rounded-xl border border-rose-400/30 bg-rose-500 p-3.5 text-white shadow-lg shadow-rose-950/30 transition-all hover:-translate-y-0.5 hover:bg-rose-400 sm:ml-2'
                 title='Leave Meeting'>
                     <PhoneOffIcon className='w-5 h-5 '/>
                 </button>
@@ -177,7 +177,7 @@ const ControlBar = ({
         </div>
 
         <div className='hidden sm:block justify-self-end text-right'>
-            <span className='font-medium text-slate-400'>MeetUp Room </span>
+            <span className='text-xs font-medium text-slate-500'>MeetUp · Video room</span>
         </div>
 
     </footer>

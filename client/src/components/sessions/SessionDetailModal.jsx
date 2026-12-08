@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { CrownIcon, XIcon } from "lucide-react"
+import { formatDateTimeLong } from '../../utils/formatDateTime.js'
 
 const SessionDetailModal = ({ session, onClose }) => {
   const [activeTab, setActiveTab] = useState("participants")
@@ -17,13 +18,7 @@ const SessionDetailModal = ({ session, onClose }) => {
   if (!session) return null
 
   const isEnded = session.status === "ended"
-  const createdAt = new Date(session.createdAt).toLocaleString("en-US", {
-    month: "numeric",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  })
+  const createdAt = formatDateTimeLong(session.createdAt)
 
   const formatJoinedTime = (value) => {
     if (!value) return ""

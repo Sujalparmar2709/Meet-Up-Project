@@ -8,7 +8,7 @@ import { clerkMiddleware } from '@clerk/express'
 import {handleClerkWebhook} from "./controllers/webhookController.js"
 import meetingRouter from "./routes/meetingRoutes.js";
 import { Server } from "socket.io";
-import { setupSocketIO } from "./sockte.js"
+import { setupSocketIO } from "./socket.js"
 
 
 const app = express();

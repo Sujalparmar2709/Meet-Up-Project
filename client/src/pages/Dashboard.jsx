@@ -1,14 +1,22 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowRightIcon,
+  AudioLinesIcon,
+  CalendarDaysIcon,
   KeyboardIcon,
+  LockKeyholeIcon,
+  MessageCircleIcon,
   PlusIcon,
   ShieldCheckIcon,
+  SparklesIcon,
+  UsersIcon,
+  Clock3Icon,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth, useUser } from "@clerk/react";
 import api from "../config/api.js";
+import { formatDateTime } from "../utils/formatDateTime.js";
 
 const Dashboard = () => {
   const { user } = useUser();
@@ -23,6 +31,9 @@ const Dashboard = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [stats, setStats] = useState(null);
+  const [recentMeetings, setRecentMeetings] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [sessionsError, setSessionsError] = useState(false);
   const [joinId, setJoinId] = useState("");
 
   useEffect(() => {
@@ -35,14 +46,19 @@ const Dashboard = () => {
       if (!isLoaded || !isSignedIn) return;
       try {
         const token = await getToken();
-        const { data } = await api.post(
+        const [{ data }, sessionsResponse] = await Promise.all([api.post(
           "/api/meetings/stats",
           {},
           { headers: { Authorization: `Bearer ${token}` } }
-        );
+        ), api.post("/api/meetings/sessions", {}, { headers: { Authorization: `Bearer ${token}` } })]);
         setStats(data);
+        setRecentMeetings((sessionsResponse.data.meetings || []).slice(0, 3));
+        setSessionsError(false);
       } catch (error) {
+        setSessionsError(true);
         toast.error(error.response?.data?.error || error.message);
+      } finally {
+        setSessionsLoading(false);
       }
     };
     fetchStats();
@@ -108,143 +124,87 @@ const Dashboard = () => {
   };
 
   return (
-    <div
-      className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-12 flex flex-col
-     justify-center"
-    >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-7 space-y-8">
-          <div className="space-y-3">
-            <div
-              className="inline-flex items-center gap-2 px-3.5 pr-6 py-2 rounded-full 
-            bg-white/25 text-xs font-medium"
-            >
-              <ShieldCheckIcon size={16} />
-              Secure Peer-to-Peer Encryption
+    <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
+      <section className="animate-fade-up relative isolate overflow-hidden rounded-[32px] bg-[#10172c] px-6 py-10 text-white shadow-2xl shadow-slate-900/10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+        <div className="pointer-events-none absolute -right-24 -top-36 -z-10 size-[440px] rounded-full bg-primary/30 blur-[100px]" />
+        <div className="pointer-events-none absolute -bottom-44 left-[34%] -z-10 size-[360px] rounded-full bg-cyan-400/15 blur-[90px]" />
+        <div className="grid items-center gap-12 lg:grid-cols-[1.2fr_.8fr]">
+          <div>
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold tracking-wide text-slate-200">
+              <span className="size-2 rounded-full bg-emerald-400 animate-soft-pulse" />
+              YOUR SPACE TO MEET
             </div>
-            <h1 className="text-4xl sm:text-5xl text-slate-800 leading-tight font-meduim">
-              High quality video calls. <br />
-              <span className="text-primary ">Build for everyone.</span>
+            <h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[58px]">
+              Good conversations <span className="bg-gradient-to-r from-indigo-300 to-cyan-200 bg-clip-text text-transparent">start here.</span>
             </h1>
-            <p className="text-slate-700 text-base sm:text-lg max-w-xl leading-relaxed ">
-              Connect, collaborate, and celebrate from anywhere with ultra-low
-              latency video, screen sharing, and real-time chat.
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
+              Hi {userName.split(" ")[0]}, bring your people together with clear video, easy screen sharing, and chat that keeps everyone in sync.
             </p>
-            <div
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 
-            pt-2"
-            >
-              <button
-                onClick={handleCreatingMeeting}
-                disabled={isCreating}
-                className="bg-primary hover:bg-primary-hover text-white font-medium 
-              px-6 py-3.5 rounded-full shadow-md shadow-primary/20 flex items-center 
-              justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
-              >
-                <PlusIcon className="w-5 h-5" />
-                <span>{isCreating ? "Creating..." : "New Meeting"}</span>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <button onClick={handleCreatingMeeting} disabled={isCreating} className="group inline-flex min-h-13 items-center justify-center gap-2.5 rounded-2xl bg-primary px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition duration-200 hover:-translate-y-0.5 hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60">
+                <PlusIcon className="size-5 transition-transform group-hover:rotate-90" />
+                {isCreating ? "Creating your room…" : "Start an instant meeting"}
               </button>
-              <form
-                onSubmit={handleJoinMeeting}
-                className="w-full sm:flex-1 flex items-center gap-2"
-              >
-                <div className="relative flex-1">
-                  <KeyboardIcon className="w-5 h-5 text-primary/90 absolute left-4 top-1/2 -translate-y-1/2" />
-
-                  <input
-                    type="text"
-                    placeholder="Enter meeting code (e.g. abc-def-ghi)"
-                    value={joinId}
-                    onChange={(e) => setJoinId(e.target.value)}
-                    className="w-full h-14 bg-white/75 border border-primary-border/80
-                  focus:border-primary/60 focus:ring-1 focus:ring-primary/60 rounded-full
-                  pl-12 pr-4 text-sm text-slate-800 placeholder-slate-400
-                  outline-none transition-all"
-                  />
+              <form onSubmit={handleJoinMeeting} className="meeting-code-form flex min-w-0 flex-1 gap-2 rounded-2xl border border-white/15 bg-white/[0.07] p-1.5 transition focus-within:border-white/35 focus-within:bg-white/[0.09] sm:max-w-md">
+                <div className="relative min-w-0 flex-1">
+                  <KeyboardIcon className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <input type="text" placeholder="Enter a meeting code" value={joinId} onChange={(e) => setJoinId(e.target.value.toLowerCase())} className="h-full w-full min-w-0 bg-transparent pl-10 pr-2 text-sm text-white outline-none placeholder:text-slate-400" aria-label="Meeting code" />
                 </div>
-                <button
-                  type="submit"
-                  disabled={!joinId.trim()}
-                  className="bg-slate-900 hover:bg-slate-800 disabled:opacity-40 
-                disabled:hover:bg-slate-900 text-white font-meduim px-6 py-3.5 rounded-full
-                transition-all flex items-center justify-center cursor-pointer shadow-xs"
-                >
-                  <span>Join</span>
-                  <ArrowRightIcon className="w-4 h-4 ml-1.5" />
+                <button type="submit" disabled={!joinId.trim()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  Join <ArrowRightIcon className="size-4" />
                 </button>
               </form>
             </div>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-slate-300">
+              <span className="inline-flex items-center gap-2"><LockKeyholeIcon className="size-4 text-emerald-300" /> Private rooms</span>
+              <span className="inline-flex items-center gap-2"><AudioLinesIcon className="size-4 text-indigo-300" /> Live audio & video</span>
+              <span className="inline-flex items-center gap-2"><MessageCircleIcon className="size-4 text-cyan-300" /> Built-in chat</span>
+            </div>
           </div>
-        </div>
 
-        <div className="lg:col-span-5 flex flex-col items-center justify-center space-y-4">
-          <div
-            className="w-full bg-white/25 backdrop-blur rounded-4xl p-8 border 
-          border-white/60 text-center space-y-6 relative overflow-hidden min-h-96"
-          >
-            <div className="space-y-1">
-              <p className="mb-5 text-xl text-left">
-                Hi, <span className="font-medium">{userName}</span>
-              </p>
-              <h2
-                className="text-5xl sm:text-6xl xl:text-7xl my-4 text-slate-900
-                font-light tracking-tight whitespace-nowrap"
-              >
-                {currentTime.toLocaleTimeString("en-US", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: true,
-                })}
-              </h2>
-              <p className="font-medium tracking-wider text-primary ">
-                {currentTime.toLocaleDateString("en-US", {
-                  weekday: "long",
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </p>
-            </div>
-            <div className="pt-5 border-t border-white/40 text-sm text-slate-600">
-              <div
-                className="flex flex-col sm:flex-row items-center justify-between gap-4
-              py-3 px-1"
-              >
-                <p>
-                  Logged in as:{" "}
-                  <span className="text-slate-900">{userEmail}</span>
-                </p>
-                <span
-                  className={`px-5 py-2 rounded-full font-semibold text-xs uppercase
-                  ${
-                    stats?.plan === "premium"
-                      ? "bg-primary text-white"
-                      : "bg-white/70 text-slate-800"
-                  }`}
-                >
-                  {stats?.plan || "Free"}
-                </span>
+          <aside className="relative mx-auto w-full max-w-md rounded-[28px] border border-white/10 bg-white/[0.07] p-6 shadow-xl backdrop-blur-xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-slate-300">Your workspace</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight">Ready when you are</p>
               </div>
-              {stats && (
-                <div
-                  className="w-full bg-white/50 rounded-2xl px-5 py-6 py-4 
-                border border-slate-100"
-                >
-                  <div className="flex items-center justify-between text-sm ">
-                    <span>Monthly Meetings</span>
-                    <span className="text-xs text-slate-600 font-mono">
-                      {stats.monthlyLimit != null
-                        ? `${stats.monthlyCount ?? 0} / ${stats.monthlyLimit} Used`
-                        : `${stats.monthlyCount ?? 0} Created (Unlimited)`}
-                    </span>
-                  </div>
-                </div>
-              )}
+              <span className="rounded-xl bg-white/10 p-3 text-indigo-200"><CalendarDaysIcon className="size-5" /></span>
             </div>
-          </div>
+            <div className="my-7 rounded-2xl border border-white/10 bg-[#0b1020]/50 p-5">
+              <p className="text-xs font-medium uppercase tracking-[.16em] text-slate-400">Today</p>
+              <p className="mt-2 text-3xl font-semibold tracking-tight">{currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })}</p>
+              <p className="mt-1 text-sm text-slate-400">{currentTime.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-indigo-400/15 text-indigo-200"><UsersIcon className="size-5" /></span>
+                <div className="min-w-0"><p className="text-sm font-semibold">Meeting plan</p><p className="truncate text-xs text-slate-400">{userEmail}</p></div>
+              </div>
+              <span className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200"><SparklesIcon className="mr-1 inline size-3" />{stats?.plan || "Free"}</span>
+            </div>
+            {stats && <div className="pt-5">
+              <div className="mb-2 flex items-center justify-between text-xs"><span className="text-slate-300">Monthly meetings</span><span className="font-semibold text-white">{stats.monthlyLimit != null ? `${stats.monthlyCount ?? 0} / ${stats.monthlyLimit}` : `${stats.monthlyCount ?? 0} · Unlimited`}</span></div>
+              {stats.monthlyLimit != null && <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-300 transition-all" style={{ width: `${Math.min(100, ((stats.monthlyCount ?? 0) / stats.monthlyLimit) * 100)}%` }} /></div>}
+            </div>}
+            <div className="pointer-events-none absolute -right-3 -top-3 rounded-2xl border border-white/15 bg-[#202a45] p-3 text-indigo-200 shadow-xl"><ShieldCheckIcon className="size-5" /></div>
+          </aside>
         </div>
-      </div>
-    </div>
+      </section>
+      <section className="mt-8 grid gap-4 sm:grid-cols-3">
+        {[
+          { icon: AudioLinesIcon, title: "Clear conversations", text: "Mic and camera controls stay one tap away." },
+          { icon: UsersIcon, title: "Everyone in sync", text: "See who's here, raise a hand, and react." },
+          { icon: MessageCircleIcon, title: "Keep context close", text: "Share links and notes in meeting chat." },
+        ].map(({ icon: Icon, title, text }, index) => <article key={title} className="animate-fade-up flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white/75 p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md" style={{ animationDelay: `${index * 80}ms` }}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
+          <div><h2 className="text-sm font-semibold text-slate-900">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{text}</p></div>
+        </article>)}
+      </section>
+      <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <div className="mb-5 flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-slate-950">Recent meetings</h2><p className="mt-1 text-sm text-slate-500">Pick up where you left off.</p></div><Link to="/sessions" className="text-sm font-semibold text-primary hover:underline">View all</Link></div>
+        {sessionsLoading ? <p className="py-5 text-center text-sm text-slate-500">Loading your meetings…</p> : sessionsError ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Meeting history could not be loaded. Visit Sessions to retry.</p> : recentMeetings.length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">No meetings yet. Start one above and it will appear here.</p> : <div className="divide-y divide-slate-100">{recentMeetings.map((meeting) => <div key={meeting.meetingId} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{meeting.title || 'MeetUp room'}</p><p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500"><Clock3Icon className="size-3.5"/>{formatDateTime(meeting.createdAt)}</p></div><div className="flex items-center gap-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${meeting.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{meeting.status === 'active' ? 'Live' : 'Ended'}</span>{meeting.status === 'active' && <button onClick={() => navigate(`/meeting/${meeting.meetingId}`)} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white hover:bg-primary-hover">Join</button>}</div></div>)}</div>}
+      </section>
+    </main>
   );
 };
 

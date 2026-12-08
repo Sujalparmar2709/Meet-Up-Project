@@ -1,5 +1,6 @@
 
 import { sql } from "../config/db.js";
+import { MAX_MEETING_PARTICIPANTS } from "../config/limits.js";
 
 // Generate unique meeting ID
 const generateMeetingId = () => {
@@ -84,22 +85,6 @@ export const createMeeting = async (req, res) => {
                 'active'
             )
             RETURNING id, meeting_id, title, host_id, status, created_at
-        `;
-
-        const hostName = users[0].name || "Host";
-
-        // Add host as first participant
-        await sql`
-            INSERT INTO meeting_participants (
-                meeting_id,
-                user_id,
-                name
-            )
-            VALUES (
-                ${meeting.id},
-                ${userId},
-                ${hostName}
-            )
         `;
 
         return res.status(201).json({
@@ -253,11 +238,19 @@ export const getSessionDetails = async (req, res) => {
             FROM meetings m
             JOIN users u ON m.host_id = u.id
             WHERE m.meeting_id = ${id}
+                AND (
+                    m.host_id = ${req.user.id}
+                    OR EXISTS (
+                        SELECT 1
+                        FROM meeting_participants mp
+                        WHERE mp.meeting_id = m.id AND mp.user_id = ${req.user.id}
+                    )
+                )
         `;
 
         if (meetings.length === 0) {
             return res.status(404).json({
-                error: "Session details not found"
+                error: "Session not found"
             });
         }
 
@@ -367,7 +360,7 @@ export const getMeetingStats = async (req, res) => {
             plan,
             monthlyCount,
             monthlyLimit: isPremium ? null : 30,
-            maxParticipants: isPremium ? 100 : 10
+            maxParticipants: MAX_MEETING_PARTICIPANTS
         });
 
     } catch (error) {

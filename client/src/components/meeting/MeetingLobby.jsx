@@ -17,6 +17,7 @@ const MeetingLobby = ({
   audioEnabled,
   videoEnabled,
   devicesLoading,
+  warning,
   onToggleAudio,
   onToggleVideo,
   onJoin,
@@ -135,6 +136,7 @@ const MeetingLobby = ({
           </section>
 
           <section className="text-center lg:text-left">
+            {warning && <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.08] p-4 text-left text-sm leading-6 text-amber-100"><span className="mt-0.5 text-amber-300" aria-hidden="true">⚠</span><span>{warning}</span></div>}
             <p className="text-base font-semibold uppercase tracking-[0.18em] text-blue-300">
               Before you join
             </p>

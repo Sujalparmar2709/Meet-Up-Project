@@ -51,7 +51,7 @@ export const VideoGrid = ({
 
     if (layout === "spotlight" && remoteUsers.length > 0) {
         return (
-            <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 lg:flex-row lg:p-6'>
+            <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(88,101,242,.09),transparent_55%)] p-4 lg:flex-row lg:p-6'>
                 <div className='flex min-h-0 flex-1 items-center justify-center'>
                     {remoteTiles[0]}
                 </div>
@@ -64,7 +64,7 @@ export const VideoGrid = ({
     }
 
     return (
-        <div className='flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6'>
+        <div className='flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(88,101,242,.09),transparent_55%)] p-4 sm:p-6'>
             <div className={`grid w-full ${gridWidthClass} gap-4 ${gridClass} transition-all duration-300`}>
                 {localTile}
                 {remoteTiles}

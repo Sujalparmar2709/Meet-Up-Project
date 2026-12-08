@@ -14,6 +14,7 @@ const VideoTile = ({
 }) => {
   const videoRef = useRef(null)
   const [readyStream, setReadyStream] = useState(null)
+  const [isVideoTrackMuted, setIsVideoTrackMuted] = useState(false)
   const videoReady = Boolean(stream && videoEnabled && readyStream === stream)
 
   useEffect(() => {
@@ -21,16 +22,45 @@ const VideoTile = ({
     if (!video) return
 
     video.srcObject = stream || null
-    if (stream && videoEnabled) {
-      video.play().catch((error) => console.error("Could not play meeting video:", error))
+    setReadyStream(null)
+
+    const recoverPlayback = () => {
+      if (!stream || !videoEnabled) return
+      // Retry playback after a temporary WebRTC track mute or decoder stall.
+      if (video.srcObject !== stream) video.srcObject = stream
+      video.play().catch((error) => console.error("Could not recover meeting video playback:", error))
+    }
+    const videoTracks = stream?.getVideoTracks() || []
+    const handleTrackMute = () => setIsVideoTrackMuted(true)
+    const handleTrackUnmute = () => {
+      setIsVideoTrackMuted(false)
+      recoverPlayback()
+    }
+    setIsVideoTrackMuted(videoTracks.some((track) => track.muted))
+    videoTracks.forEach((track) => {
+      track.addEventListener("mute", handleTrackMute)
+      track.addEventListener("unmute", handleTrackUnmute)
+    })
+    video.addEventListener("waiting", recoverPlayback)
+    video.addEventListener("stalled", recoverPlayback)
+    if (stream && videoEnabled) recoverPlayback()
+
+    return () => {
+      videoTracks.forEach((track) => {
+        track.removeEventListener("mute", handleTrackMute)
+        track.removeEventListener("unmute", handleTrackUnmute)
+      })
+      video.removeEventListener("waiting", recoverPlayback)
+      video.removeEventListener("stalled", recoverPlayback)
+      if (video.srcObject === stream) video.srcObject = null
     }
   }, [stream, videoEnabled])
 
   const initial = name?.charAt(0) || <UserIcon className='h-8 w-8' />
 
   return (
-    <div className='relative aspect-video w-full overflow-hidden rounded-2xl border
-      border-slate-700 bg-slate-950 shadow-md'>
+    <div className='group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10
+      bg-[#080b13] shadow-lg shadow-black/20 transition-all duration-200 hover:border-indigo-300/30'>
       {videoEnabled && (
         <video
           ref={videoRef}
@@ -41,12 +71,20 @@ const VideoTile = ({
             event.currentTarget.play().catch((error) => console.error("Could not start video playback:", error))
           }}
           onPlaying={() => setReadyStream(stream)}
+          onWaiting={() => setReadyStream(null)}
+          onStalled={() => setReadyStream(null)}
           onError={(event) => console.error("Meeting video element error:", event.currentTarget.error)}
-          className={`h-full w-full object-cover ${isLocal && !screenSharing ? '-scale-x-100' : ''} ${videoReady ? 'opacity-100' : 'opacity-0'}`}
+          className={`h-full w-full transition-opacity duration-300 ${screenSharing ? 'bg-[#080b13] object-contain' : 'object-cover'} ${isLocal && !screenSharing ? '-scale-x-100' : ''} ${videoReady ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
 
-      {(!videoEnabled || !stream || !videoReady) && (
+      {screenSharing && isVideoTrackMuted ? (
+        <div className='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/95 p-5 text-center text-white'>
+          <MonitorUpIcon className='size-7 text-indigo-300' />
+          <p className='text-sm font-semibold'>Screen sharing paused</p>
+          <p className='max-w-xs text-xs leading-5 text-slate-400'>Bring the shared window back into view, or share your entire screen.</p>
+        </div>
+      ) : (!videoEnabled || !stream || !videoReady) && (
         <div className='absolute inset-0 flex items-center justify-center'>
           {avatarUrl ? (
             <img src={avatarUrl} alt='' className='h-full w-full object-cover' />
@@ -66,7 +104,7 @@ const VideoTile = ({
       )}
 
       <div className='absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg
-        border border-slate-600 bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-white'>
+        border border-white/10 bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md'>
         {isLocal ? `${name || 'You'}${name ? ' (You)' : ''}` : name || 'Participant'}
         {!audioEnabled && <MicOffIcon className='h-3.5 w-3.5 text-rose-400' />}
       </div>
