@@ -68,18 +68,18 @@ const SessionDetailModal = ({ session, onClose }) => {
             </button>
           </div>
 
-          <div className="flex items-end -mx-6 mt-7 px-6 border-y border-slate-100 bg-slate-50/60">
+          <div className="-mx-6 mt-7 flex items-end border-y border-slate-100 bg-slate-50/60 px-3 sm:px-6">
             <button
               type="button"
               onClick={() => setActiveTab("chat")}
-              className={`min-w-[210px] px-6 py-3 text-left text-sm cursor-pointer border-b-2 transition-colors ${activeTab === "chat" ? "text-primary border-primary font-medium" : "text-slate-400 border-transparent hover:text-slate-700"}`}
+              className={`min-w-0 flex-1 px-2 py-3 text-left text-xs cursor-pointer border-b-2 transition-colors sm:px-4 sm:text-sm ${activeTab === "chat" ? "text-primary border-primary font-medium" : "text-slate-400 border-transparent hover:text-slate-700"}`}
             >
               Chat Transcript ({session.messages?.length || 0})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("participants")}
-              className={`min-w-[210px] px-6 py-3 text-left text-sm cursor-pointer border-b-2 transition-colors ${activeTab === "participants" ? "text-primary border-primary font-medium" : "text-slate-400 border-transparent hover:text-slate-700"}`}
+              className={`min-w-0 flex-1 px-2 py-3 text-left text-xs cursor-pointer border-b-2 transition-colors sm:px-4 sm:text-sm ${activeTab === "participants" ? "text-primary border-primary font-medium" : "text-slate-400 border-transparent hover:text-slate-700"}`}
             >
               Participants Log ({session.participants?.length || 0})
             </button>
@@ -99,7 +99,7 @@ const SessionDetailModal = ({ session, onClose }) => {
                   .toUpperCase()
 
                 return (
-                  <div key={participant.user?.id || participant.name} className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50/80 px-5 py-4 transition-colors hover:bg-slate-50">
+                  <div key={participant.user?.id || participant.name} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-4 transition-colors hover:bg-slate-50 sm:flex-nowrap sm:gap-4 sm:px-5">
                     <div className="size-12 shrink-0 rounded-full border border-cyan-200 bg-cyan-50/40 flex items-center justify-center text-primary font-medium">
                       {participant.user?.image ? (
                         <img
@@ -116,7 +116,7 @@ const SessionDetailModal = ({ session, onClose }) => {
                       </div>
                       <p className="text-xs text-slate-400 mt-1 truncate">{participant.user?.email}</p>
                     </div>
-                    <p className="text-xs font-mono text-slate-500 shrink-0">
+                    <p className="ml-auto text-xs font-mono text-slate-500 sm:shrink-0">
                       Joined: {formatJoinedTime(participant.joinedAt)}
                     </p>
                   </div>

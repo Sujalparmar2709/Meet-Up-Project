@@ -339,7 +339,7 @@ const Meetingroom = () => {
   }
 
   return (
-    <div ref={roomRef} className='relative flex h-screen w-full flex-col overflow-hidden bg-[#090e1a] font-sans text-white'>
+    <div ref={roomRef} className='relative flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-[#090e1a] font-sans text-white'>
 
       <header className='z-30 flex w-full items-center justify-between border-b border-white/[0.08] bg-[#10172a]/95 px-4 py-3 shadow-lg shadow-black/10 backdrop-blur-xl sm:px-6'>
         <div className='flex min-w-0 items-center gap-3'>
