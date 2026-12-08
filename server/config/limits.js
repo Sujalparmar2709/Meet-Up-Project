@@ -1,0 +1,1 @@
+export const MAX_MEETING_PARTICIPANTS = 6;

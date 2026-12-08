@@ -3,9 +3,9 @@
 
 @theme {
     --color-primary: #004cff;
-    --color-primary-hover: #0033ad;
-    --color-primary-light: #d9e4ff;
-    --color-primary-border: #7a9cff;
+    --color-primary-hover: #003ddb;
+    --color-primary-light: #eaf0ff;
+    --color-primary-border: #c7d6ff;
 }
 @layer base {
     * {
@@ -15,6 +15,46 @@
 
     body {
         @apply bg-slate-50 text-slate-900 antialiased min-h-screen selection:bg-primary/20 selection:text-primary-hover;
+    }
+}
+
+@keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes soft-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0.25); }
+    50% { box-shadow: 0 0 0 6px rgb(34 197 94 / 0); }
+}
+
+.animate-fade-up { animation: fade-up 420ms cubic-bezier(.2,.7,.2,1) both; }
+.animate-soft-pulse { animation: soft-pulse 2s ease-out infinite; }
+.animate-panel-in { animation: panel-in 220ms cubic-bezier(.2,.7,.2,1) both; }
+
+@keyframes panel-in {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible {
+    outline: 3px solid rgb(0 76 255 / 0.45);
+    outline-offset: 3px;
+}
+
+input:focus-visible { outline: none; }
+.meeting-code-form:has(input:focus-visible) {
+    outline: 2px solid rgb(203 213 225 / 0.5);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }
 

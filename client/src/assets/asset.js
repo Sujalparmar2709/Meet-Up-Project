@@ -16,7 +16,7 @@ export const dummyStats = {
     plan: "premium",
     monthlyCount: 8,
     monthlyLimit: null, // Unlimited for premium
-    maxParticipants: 100,
+    maxParticipants: 6,
 };
 
 
