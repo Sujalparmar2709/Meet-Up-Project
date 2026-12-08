@@ -4,7 +4,7 @@ React 19 and Vite client for MeetUp. It uses Tailwind CSS v4, React Router, Cler
 
 ## Setup
 
-From this directory, copy `.env.example` to `.env`, set the Clerk publishable key and API base URL, then run:
+From this directory, create `.env` with `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_BASE_URL`, then run:
 
 ```sh
 npm install
