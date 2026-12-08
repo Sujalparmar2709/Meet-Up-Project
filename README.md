@@ -11,10 +11,11 @@ MeetUp is a browser based video meeting app. The client uses React, Vite, Tailwi
 
 ## Local setup
 
-1. Copy `client/.env.example` to `client/.env` and `server/.env.example` to `server/.env`.
-2. Fill in the Clerk publishable and secret keys, Neon connection string, allowed origins, and Clerk webhook signing secret. Keep server secrets only in `server/.env`; never put them in a `VITE_` variable.
-3. In Clerk, configure a webhook to `http://localhost:3000/api/clerk` for local development and subscribe to `user.created`, `user.updated`, and `user.deleted`. Use the signing secret Clerk gives that endpoint.
-4. Install dependencies and run the client and server in separate terminals:
+1. Create `client/.env` with `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_BASE_URL`.
+2. Create `server/.env` with `PORT`, `ORIGINS`, `DATABASE_URL`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, and `CLERK_TELEMETRY_DISABLED`.
+3. Fill in the Clerk keys, Neon connection string, allowed origins, and Clerk webhook signing secret. Keep server secrets only in `server/.env`; never put them in a `VITE_` variable.
+4. In Clerk, configure a webhook to `http://localhost:3000/api/clerk` for local development and subscribe to `user.created`, `user.updated`, and `user.deleted`. Use the signing secret Clerk gives that endpoint.
+5. Install dependencies and run the client and server in separate terminals:
 
    ```sh
    cd server && npm install && npm run server
@@ -24,7 +25,7 @@ MeetUp is a browser based video meeting app. The client uses React, Vite, Tailwi
    cd client && npm install && npm run dev
    ```
 
-5. Open the Vite URL, sign in, and allow camera/microphone permissions. To verify a meeting, sign in as two different Clerk users in separate browser profiles.
+6. Open the Vite URL, sign in, and allow camera/microphone permissions. To verify a meeting, sign in as two different Clerk users in separate browser profiles.
 
 On startup, the server runs `CREATE TABLE IF NOT EXISTS` statements for the app's existing tables. It does not drop or recreate existing tables. Review `server/config/db.js` before deploying if you manage schema setup separately.
 
@@ -50,4 +51,4 @@ The server currently has no dedicated automated test script. For a two-user smok
 
 ## Configuration
 
-See `client/.env.example` and `server/.env.example` for the required environment variable names. Clerk's webhook endpoint must be reachable by Clerk in production; use a public HTTPS endpoint there.
+The required environment variable names are listed above. Clerk's webhook endpoint must be reachable by Clerk in production; use a public HTTPS endpoint there.
