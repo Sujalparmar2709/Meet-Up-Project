@@ -60,7 +60,7 @@ const ControlBar = ({
         }
     }
   return (
-    <footer className='z-40 grid min-h-[76px] w-full shrink-0 grid-cols-1 items-center border-t border-white/[0.08] bg-[#10172a]/95 px-2 shadow-[0_-12px_40px_rgba(0,0,0,.2)] backdrop-blur-xl sm:grid-cols-[1fr_auto_1fr] sm:px-5'>
+    <footer className='z-40 grid min-h-[76px] w-full shrink-0 grid-cols-1 items-center border-t border-white/[0.08] bg-[#10172a]/95 px-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,.2)] backdrop-blur-xl sm:pb-2 sm:grid-cols-[1fr_auto_1fr] sm:px-5'>
         <div className='hidden sm:flex items-center gap-3 justify-self-start'>
             <span className='font-mono text-[11px] font-medium tracking-wider text-slate-400'> Room · {roomId}</span>
             <button onClick={copyMeetingId}
@@ -70,7 +70,7 @@ const ControlBar = ({
             </button>
         </div>
 
-        <div className='flex w-full min-w-0 max-w-full items-center justify-self-center gap-1.5 overflow-x-auto px-1 py-2 sm:w-auto sm:gap-2'>
+        <div className='grid w-full min-w-0 max-w-full grid-cols-5 justify-items-center gap-1.5 px-1 py-2 sm:flex sm:w-auto sm:gap-2 sm:overflow-x-auto'>
             <button onClick={onToggleAudio}
             className={`shrink-0 rounded-xl border p-3 transition-all duration-150 hover:-translate-y-0.5 cursor-pointer ${audioEnabled ? "bg-white/[0.06] hover:bg-white/10 text-slate-200 border-white/10" : "bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-400/20"}`}
             title={audioEnabled ? "Mute microphone (M)": "Unmute microphone (M)"} aria-label={audioEnabled ? "Mute microphone" : "Unmute microphone"}>

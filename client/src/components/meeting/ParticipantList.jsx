@@ -39,7 +39,7 @@ const ParticipantList = ({
   ];
 
   return (
-    <aside className="animate-panel-in absolute inset-y-0 right-0 z-30 flex h-full w-full flex-col border-l border-white/10 bg-[#111a2d]/95 text-white shadow-2xl backdrop-blur-xl sm:relative sm:inset-auto sm:w-80">
+    <aside className="animate-panel-in absolute inset-x-0 bottom-0 top-auto z-30 flex h-[min(72vh,560px)] w-full flex-col rounded-t-3xl border-t border-white/10 bg-[#111a2d]/[.98] text-white shadow-2xl backdrop-blur-xl sm:relative sm:inset-auto sm:h-full sm:w-80 sm:rounded-none sm:border-l sm:border-t-0">
       <div className="flex items-center justify-between border-b border-white/10 p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
           {" "}
